@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>六级单词学习</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    background:linear-gradient(135deg,#e8f0fe,#f4f8ff);
+    min-height:100vh;color:#2c3e50;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:20px 16px 40px;}
+  header{text-align:center;padding:18px 0 6px;}
+  header h1{font-size:22px;color:#1a73e8;font-weight:700;}
+  header p{font-size:13px;color:#7b8ba3;margin-top:4px;}
+  .tabs{display:flex;gap:8px;margin:16px 0;background:#fff;border-radius:12px;padding:6px;box-shadow:0 2px 10px rgba(0,0,0,.05);}
+  .tabs button{flex:1;border:none;background:transparent;padding:10px 0;font-size:15px;color:#7b8ba3;cursor:pointer;border-radius:8px;transition:.2s;}
+  .tabs button.active{background:#1a73e8;color:#fff;font-weight:600;}
+  .card{background:#fff;border-radius:16px;padding:28px 22px;box-shadow:0 4px 20px rgba(26,115,232,.08);margin-top:10px;}
+  .progress{font-size:13px;color:#7b8ba3;margin-bottom:8px;display:flex;justify-content:space-between;}
+  .bar{height:6px;background:#eef3fb;border-radius:3px;overflow:hidden;margin-bottom:20px;}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#1a73e8,#6ea8ff);border-radius:3px;transition:.3s;}
+  .word{font-size:40px;font-weight:800;color:#1a2733;letter-spacing:1px;text-align:center;}
+  .phonetic{text-align:center;color:#8a97a8;font-size:15px;margin:6px 0 14px;font-family:Georgia,serif;}
+  .speak{display:block;margin:0 auto 16px;width:54px;height:54px;border-radius:50%;border:none;background:#e8f0fe;cursor:pointer;font-size:24px;transition:.15s;}
+  .speak:hover{background:#d2e3fd;transform:scale(1.05);}
+  .meaning{text-align:center;font-size:18px;color:#2c3e50;margin-bottom:18px;line-height:1.5;}
+  .detail{background:#f7faff;border-radius:12px;padding:14px;margin-bottom:18px;font-size:14px;line-height:1.7;}
+  .detail .en{color:#1a73e8;font-weight:600;}
+  .detail .cn{color:#5f6f82;}
+  .detail .sya{color:#7b8ba3;margin-top:8px;}
+  .btn-row{display:flex;gap:12px;}
+  .btn{flex:1;padding:14px 0;border:none;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;transition:.15s;}
+  .btn.known{background:#e6f4ea;color:#1e8e3e;}
+  .btn.unknown{background:#fce8e6;color:#d93025;}
+  .btn.primary{background:#1a73e8;color:#fff;}
+  .btn.ghost{background:#eef3fb;color:#5f6f82;}
+  .btn:hover{opacity:.85;transform:translateY(-1px);}
+  .hidden{display:none !important;}
+  .rec-item{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.04);}
+  .rec-item .t{font-size:14px;font-weight:600;color:#1a73e8;margin-bottom:4px;}
+  .rec-item .m{font-size:13px;color:#5f6f82;line-height:1.6;}
+  .rec-item .wl{font-size:12px;color:#9aa7b8;margin-top:6px;line-height:1.6;word-break:break-all;}
+  .tip{text-align:center;font-size:13px;color:#9aa7b8;margin-top:14px;line-height:1.6;}
+  .empty{text-align:center;color:#9aa7b8;padding:40px 0;font-size:14px;}
+  .toolbar{display:flex;gap:10px;margin-bottom:14px;}
+  .toolbar button{flex:1;padding:12px 0;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📘 六级单词学习</h1>
+    <p>扇贝风格 · 发音 · 例句 · 近反义词 · 复习 · 记录导出</p >
+  </header>
+
+  <div class="tabs">
+    <button id="tabStudy" class="active" onclick="switchTab('study')">学习</button>
+    <button id="tabReview" onclick="switchTab('review')">复习</button>
+    <button id="tabRecord" onclick="switchTab('record')">学习记录</button>
+  </div>
+
+  <div id="pageStudy">
+    <div class="card">
+      <div class="progress">
+        <span id="studyPos">第 1 / 15 个</span>
+        <span id="studyGroup">第 1 组</span>
+      </div>
+      <div class="bar"><i id="studyBar" style="width:0%"></i></div>
+      <div class="word" id="word">word</div>
+      <div class="phonetic" id="phonetic">/fəʊn/</div>
+      <button class="speak" onclick="speakWord()" title="点击发音">🔊</button>
+      <div class="meaning" id="meaning">释义</div>
+      <div class="detail hidden" id="detail">
+        <div><span class="en" id="exEn"></span></div>
+        <div class="cn" id="exCn"></div>
+        <div class="sya" id="syA"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" onclick="toggleDetail()">看例句</button>
+        <button class="btn known" onclick="answer(true)">认识</button>
+        <button class="btn unknown" onclick="answer(false)">不认识</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn ghost" onclick="endSession()">结束本次学习</button>
+      </div>
+    </div>
+    <p class="tip">每组 15 个词，学完一组会记一次「学习记录」。点「结束本次学习」随时结算。</p >
+  </div>
+
+  <div id="pageReview" class="hidden">
+    <div class="card">
+      <div class="progress"><span id="revPos"></span></div>
+      <div class="word" id="revWord" style="font-size:34px;">word</div>
+      <div class="phonetic" id="revPhonetic"></div>
+      <button class="speak" onclick="speakReview()">🔊</button>
+      <div class="meaning" id="revMeaning" style="opacity:0;">释义</div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="showReview()">显示释义</button>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn known" onclick="reviewAnswer(true)">记得</button>
+        <button class="btn unknown" onclick="reviewAnswer(false)">忘了</button>
+      </div>
+    </div>
+    <p class="tip" id="revTip">复习你在学习时标记「不认识」的单词。</p >
+  </div>
+
+  <div id="pageRecord" class="hidden">
+    <div class="toolbar">
+      <button class="btn primary" onclick="copyRecords()">📋 复制记录</button>
+      <button class="btn ghost" onclick="clearRecords()">清空</button>
+    </div>
+    <div id="recordList"></div>
+    <p class="tip">💡 建议每次学完就截图保存本页，作为作业提交的「学习记录」证据。</p >
+  </div>
+</div>
+
+<script>
+const WORDS = [
+{w:"abandon",p:"/əˈbændən/",m:"v. 放弃；抛弃",e:"He abandoned the plan.",ec:"他放弃了这个计划。",s:"近义：desert, give up",a:"反义：keep, retain"},
+{w:"abundant",p:"/əˈbʌndənt/",m:"adj. 丰富的；充裕的",e:"We have abundant resources.",ec:"我们拥有丰富的资源。",s:"近义：plentiful, rich",a:"反义：scarce"},
+{w:"accelerate",p:"/əkˈseləreɪt/",m:"v. 加速；促进",e:"The car accelerated suddenly.",ec:"汽车突然加速。",s:"近义：speed up",a:"反义：slow down"},
+{w:"accessible",p:"/əkˈsesəbl/",m:"adj. 易接近的；可获得的",e:"The website is accessible to everyone.",ec:"这个网站人人都能访问。",s:"近义：reachable, available",a:"反义：inaccessible"},
+{w:"accompany",p:"/əˈkʌmpəni/",m:"v. 陪伴；伴随",e:"She accompanied me home.",ec:"她陪我回家。",s:"近义：escort, attend",a:"反义：leave"},
+{w:"accumulate",p:"/əˈkjuːmjəleɪt/",m:"v. 积累；堆积",e:"He accumulated a lot of wealth.",ec:"他积累了大量财富。",s:"近义：gather, collect",a:"反义：scatter"},
+{w:"accurate",p:"/ˈækjərət/",m:"adj. 准确的；精确的",e:"The data is accurate.",ec:"这些数据很准确。",s:"近义：precise, exact",a:"反义：inaccurate"},
+{w:"achieve",p:"/əˈtʃiːv/",m:"v. 实现；达到",e:"She achieved her goal.",ec:"她实现了自己的目标。",s:"近义：accomplish, attain",a:"反义：fail"},
+{w:"acknowledge",p:"/əkˈnɒlɪdʒ/",m:"v. 承认；致谢",e:"He acknowledged his mistake.",ec:"他承认了自己的错误。",s:"近义：admit, confess",a:"反义：deny"},
+{w:"acquire",p:"/əˈkwaɪə(r)/",m:"v. 获得；习得",e:"She acquired new skills quickly.",ec:"她很快学会了新技能。",s:"近义：obtain, gain",a:"反义：lose"},
+{w:"adapt",p:"/əˈdæpt/",m:"v. 适应；改编",e:"He adapted to the new environment.",ec:"他适应了新环境。",s:"近义：adjust, fit",a:"反义：resist"},
+{w:"adequate",p:"/ˈædɪkwət/",m:"adj. 足够的；适当的",e:"The food was adequate for us.",ec:"食物对我们来说足够了。",s:"近义：sufficient, enough",a:"反义：insufficient"},
+{w:"advocate",p:"/ˈædvəkeɪt/",m:"v. 提倡；主张",e:"They advocate educational reform.",ec:"他们提倡教育改革。",s:"近义：support, promote",a:"反义：oppose"},
+{w:"alter",p:"/ˈɔːltə(r)/",m:"v. 改变；修改",e:"We altered the original plan.",ec:"我们修改了原计划。",s:"近义：change, modify",a:"反义：preserve"},
+{w:"analyze",p:"/ˈænəlaɪz/",m:"v. 分析",e:"Scientists analyzed the data carefully.",ec:"科学家仔细分析了数据。",s:"近义：examine, study",a:"反义：ignore"},
+{w:"anticipate",p:"/ænˈtɪsɪpeɪt/",m:"v. 预期；预料",e:"We anticipate some problems.",ec:"我们预料到会有一些问题。",s:"近义：expect, foresee",a:"反义：doubt"},
+{w:"apparent",p:"/əˈpærənt/",m:"adj. 明显的；表面上的",e:"The reason is apparent.",ec:"原因很明显。",s:"近义：obvious, evident",a:"反义：obscure"},
+{w:"approach",p:"/əˈprəʊtʃ/",m:"v. 接近 n. 方法",e:"We approached the problem differently.",ec:"我们用不同的方法处理这个问题。",s:"近义：method, way",a:"反义：leave"},
+{w:"appropriate",p:"/əˈprəʊpriət/",m:"adj. 适当的；恰当的",e:"It is an appropriate response.",ec:"这是个恰当的回应。",s:"近义：suitable, proper",a:"反义：inappropriate"},
+{w:"arbitrary",p:"/ˈɑːbɪtrəri/",m:"adj. 任意的；武断的",e:"It was an arbitrary decision.",ec:"那是个武断的决定。",s:"近义：random, capricious",a:"反义：rational"},
+{w:"assess",p:"/əˈses/",m:"v. 评估；评价",e:"Teachers assess students' work.",ec:"老师评估学生的作业。",s:"近义：evaluate, judge",a:"反义：ignore"},
+{w:"assign",p:"/əˈsaɪn/",m:"v. 分配；指派",e:"He assigned the task to me.",ec:"他把任务分配给我。",s:"近义：allocate, appoint",a:"反义：withdraw"},
+{w:"assist",p:"/əˈsɪst/",m:"v. 协助；帮助",e:"She assisted me with the project.",ec:"她协助我完成项目。",s:"近义：help, aid",a:"反义：hinder"},
+{w:"assume",p:"/əˈsjuːm/",m:"v. 假设；承担",e:"I assumed he was right.",ec:"我原以为他是对的。",s:"近义：suppose, presume",a:"反义：doubt"},
+{w:"attach",p:"/əˈtætʃ/",m:"v. 附上；系上",e:"Please attach the file to the email.",ec:"请把文件附在邮件里。",s:"近义：fasten, connect",a:"反义：detach"},
+{w:"attain",p:"/əˈteɪn/",m:"v. 达到；获得",e:"He attained great success.",ec:"他取得了巨大成功。",s:"近义：achieve, reach",a:"反义：lose"},
+{w:"attribute",p:"/əˈtrɪbjuːt/",m:"v. 归因于 n. 属性",e:"He attributed his success to hard work.",ec:"他把成功归因于努力。",s:"近义：ascribe, credit",a:"—"},
+{w:"authority",p:"/ɔːˈθɒrəti/",m:"n. 权威；当局",e:"She is an authority on the subject.",ec:"她是这个学科的权威。",s:"近义：expert, power",a:"—"},
+{w:"available",p:"/əˈveɪləbl/",m:"adj. 可获得的；有空的",e:"Tickets are still available.",ec:"票还有售。",s:"近义：obtainable, accessible",a:"反义：unavailable"},
+{w:"benefit",p:"/ˈbenɪfɪt/",m:"n. 利益 v. 受益",e:"Exercise benefits our health.",ec:"锻炼有益健康。",s:"近义：advantage, profit",a:"反义：harm"},
+{w:"capacity",p:"/kəˈpæsəti/",m:"n. 能力；容量",e:"He has the capacity to learn fast.",ec:"他有快速学习的能力。",s:"近义：ability, capability",a:"反义：incapacity"},
+{w:"category",p:"/ˈkætəɡəri/",m:"n. 类别；种类",e:"Divide the words into categories.",ec:"把这些词分类。",s:"近义：class, group",a:"—"},
+{w:"cease",p:"/siːs/",m:"v. 停止；终止",e:"They ceased fighting at last.",ec:"他们终于停止战斗。",s:"近义：stop, halt",a:"反义：continue"},
+{w:"challenge",p:"/ˈtʃælɪndʒ/",m:"n. 挑战 v. 质疑",e:"We should face the challenge bravely.",ec:"我们应该勇敢面对挑战。",s:"近义：dare, test",a:"反义：yield"},
+{w:"circumstance",p:"/ˈsɜːkəmstəns/",m:"n. 环境；情况",e:"Under these circumstances, we must act.",ec:"在这种情况下，我们必须行动。",s:"近义：condition, situation",a:"—"},
+{w:"clarify",p:"/ˈklærəfaɪ/",m:"v. 澄清；阐明",e:"Let me clarify this point.",ec:"让我澄清这一点。",s:"近义：explain, illuminate",a:"反义：confuse"},
+{w:"coincide",p:"/ˌkəʊɪnˈsaɪd/",m:"v. 巧合；一致",e:"Our views coincide on this issue.",ec:"在这个问题上我们的看法一致。",s:"近义：agree, match",a:"反义：differ"},
+{w:"collapse",p:"/kəˈlæps/",m:"v. 崩溃；倒塌",e:"The old building collapsed.",ec:"那座旧楼倒塌了。",s:"近义：fall, crash",a:"反义：stand"},
+{w:"commit",p:"/kəˈmɪt/",m:"v. 承诺；犯(错)",e:"He committed a serious mistake.",ec:"他犯了一个严重错误。",s:"近义：perform, pledge",a:"—"},
+{w:"compensate",p:"/ˈkɒmpenseɪt/",m:"v. 补偿；弥补",e:"Nothing can compensate for the loss.",ec:"什么也无法弥补这个损失。",s:"近义：make up, repay",a:"—"},
+{w:"competent",p:"/ˈkɒmpɪtənt/",m:"adj. 有能力的；胜任的",e:"She is a competent teacher.",ec:"她是位称职的老师。",s:"近义：capable, qualified",a:"反义：incompetent"},
+{w:"component",p:"/kəmˈpəʊnənt/",m:"n. 组成部分；成分",e:"Trust is a key component of friendship.",ec:"信任是友谊的关键组成部分。",s:"近义：part, element",a:"反义：whole"},
+{w:"comprehensive",p:"/ˌkɒmprɪˈhensɪv/",m:"adj. 全面的；综合的",e:"They made a comprehensive study.",ec:"他们做了全面的研究。",s:"近义：thorough, complete",a:"反义：partial"},
+{w:"concentrate",p:"/ˈkɒnsntreɪt/",m:"v. 集中；专心",e:"Please concentrate on your study.",ec:"请专心学习。",s:"近义：focus, center",a:"反义：distract"},
+{w:"concept",p:"/ˈkɒnsept/",m:"n. 概念；观念",e:"This is a basic concept.",ec:"这是一个基本概念。",s:"近义：idea, notion",a:"—"},
+{w:"conclude",p:"/kənˈkluːd/",m:"v. 得出结论；结束",e:"We concluded that he was right.",ec:"我们得出结论：他是对的。",s:"近义：decide, finish",a:"反义：begin"},
+{w:"conduct",p:"/kənˈdʌkt/",m:"v. 实施；进行",e:"They conducted an experiment.",ec:"他们做了一项实验。",s:"近义：carry out, perform",a:"—"},
+{w:"confirm",p:"/kənˈfɜːm/",m:"v. 确认；证实",e:"Please confirm your booking.",ec:"请确认你的预订。",s:"近义：verify, prove",a:"反义：deny"},
+{w:"conflict",p:"/ˈkɒnflɪkt/",m:"n. 冲突；矛盾",e:"We should resolve the conflict.",ec:"我们应该化解冲突。",s:"近义：clash, dispute",a:"反义：harmony"},
+{w:"consequence",p:"/ˈkɒnsɪkwəns/",m:"n. 后果；结果",e:"You must face the consequences.",ec:"你必须承担后果。",s:"近义：result, outcome",a:"反义：cause"},
+{w:"considerable",p:"/kənˈsɪdərəbl/",m:"adj. 相当大的；可观的",e:"He spent a considerable amount of time.",ec:"他花了相当多的时间。",s:"近义：substantial, large",a:"反义：negligible"},
+{w:"consistent",p:"/kənˈsɪstənt/",m:"adj. 一致的；持续的",e:"The results are consistent.",ec:"结果是一致的。",s:"近义：steady, uniform",a:"反义：inconsistent"},
+{w:"constitute",p:"/ˈkɒnstɪtjuːt/",m:"v. 构成；组成",e:"Women constitute the majority here.",ec:"女性在这里占大多数。",s:"近义：form, make up",a:"—"},
+{w:"consult",p:"/kənˈsʌlt/",m:"v. 咨询；查阅",e:"You should consult a doctor.",ec:"你应该咨询医生。",s:"近义：ask, refer to",a:"—"},
+{w:"consume",p:"/kənˈsjuːm/",m:"v. 消耗；消费",e:"This car consumes much fuel.",ec:"这辆车很耗油。",s:"近义：use up, spend",a:"反义：conserve"},
+{w:"contemporary",p:"/kənˈtemprəri/",m:"adj. 当代的；同时代的",e:"He likes contemporary art.",ec:"他喜欢当代艺术。",s:"近义：modern, current",a:"反义：ancient"},
+{w:"contribute",p:"/kənˈtrɪbjuːt/",m:"v. 贡献；捐助",e:"Everyone should contribute to society.",ec:"每个人都应为社会做贡献。",s:"近义：donate, give",a:"—"},
+{w:"controversy",p:"/ˈkɒntrəvɜːsi/",m:"n. 争议；争论",e:"The decision caused great controversy.",ec:"这个决定引发了很大争议。",s:"近义：dispute, debate",a:"反义：agreement"},
+{w:"convince",p:"/kənˈvɪns/",m:"v. 说服；使信服",e:"He convinced me of the truth.",ec:"他使我相信了真相。",s:"近义：persuade, assure",a:"反义：discourage"},
+{w:"cooperate",p:"/kəʊˈɒpəreɪt/",m:"v. 合作；协作",e:"We should cooperate with each other.",ec:"我们应该相互合作。",s:"近义：collaborate, unite",a:"反义：compete"},
+{w:"crucial",p:"/ˈkruːʃl/",m:"adj. 关键的；至关重要的",e:"This is a crucial decision.",ec:"这是个关键的决定。",s:"近义：critical, vital",a:"反义：trivial"},
+{w:"cultivate",p:"/ˈkʌltɪveɪt/",m:"v. 培养；耕作",e:"We should cultivate good habits.",ec:"我们应该培养好习惯。",s:"近义：develop, foster",a:"反义：neglect"},
+{w:"decline",p:"/dɪˈklaɪn/",m:"v. 下降；拒绝",e:"He declined the invitation.",ec:"他拒绝了邀请。",s:"近义：decrease, refuse",a:"反义：increase"},
+{w:"demonstrate",p:"/ˈdemənstreɪt/",m:"v. 证明；演示",e:"Let me demonstrate how it works.",ec:"让我演示它是如何运作的。",s:"近义：show, prove",a:"反义：conceal"},
+{w:"derive",p:"/dɪˈraɪv/",m:"v. 源于；获得",e:"The word derives from Latin.",ec:"这个词源于拉丁语。",s:"近义：originate, obtain",a:"—"},
+{w:"diverse",p:"/daɪˈvɜːs/",m:"adj. 多样的；不同的",e:"The city has diverse cultures.",ec:"这座城市有多元文化。",s:"近义：varied, various",a:"反义：uniform"},
+{w:"dominate",p:"/ˈdɒmɪneɪt/",m:"v. 支配；主导",e:"The company dominates the market.",ec:"这家公司主导着市场。",s:"近义：control, rule",a:"反义：submit"},
+{w:"eliminate",p:"/ɪˈlɪmɪneɪt/",m:"v. 消除；淘汰",e:"We should eliminate these errors.",ec:"我们应该消除这些错误。",s:"近义：remove, wipe out",a:"反义：keep"},
+{w:"emphasize",p:"/ˈemfəsaɪz/",m:"v. 强调；着重",e:"He emphasized the importance of honesty.",ec:"他强调了诚实的重要性。",s:"近义：stress, highlight",a:"反义：ignore"},
+{w:"enhance",p:"/ɪnˈhɑːns/",m:"v. 提高；增强",e:"Reading enhances our knowledge.",ec:"阅读增进我们的知识。",s:"近义：improve, boost",a:"反义：weaken"},
+{w:"establish",p:"/ɪˈstæblɪʃ/",m:"v. 建立；确立",e:"They established a new company.",ec:"他们成立了一家新公司。",s:"近义：found, set up",a:"反义：destroy"},
+{w:"evaluate",p:"/ɪˈvæljueɪt/",m:"v. 评估；评价",e:"We should evaluate the results.",ec:"我们应该评估结果。",s:"近义：assess, judge",a:"—"},
+{w:"evident",p:"/ˈevɪdənt/",m:"adj. 明显的；清楚的",e:"It is evident that he is tired.",ec:"很明显他累了。",s:"近义：obvious, clear",a:"反义：hidden"},
+{w:"evolve",p:"/ɪˈvɒlv/",m:"v. 进化；演变",e:"Species evolve over time.",ec:"物种随时间进化。",s:"近义：develop, progress",a:"—"},
+{w:"exceed",p:"/ɪkˈsiːd/",m:"v. 超过；超出",e:"The result exceeded our expectations.",ec:"结果超出了我们的预期。",s:"近义：surpass, beat",a:"反义：fall short"},
+{w:"expand",p:"/ɪkˈspænd/",m:"v. 扩大；扩展",e:"They plan to expand the business.",ec:"他们计划扩大业务。",s:"近义：enlarge, extend",a:"反义：shrink"},
+{w:"facilitate",p:"/fəˈsɪlɪteɪt/",m:"v. 促进；使便利",e:"The Internet facilitates communication.",ec:"互联网促进了交流。",s:"近义：ease, promote",a:"反义：hinder"},
+{w:"fundamental",p:"/ˌfʌndəˈmentl/",m:"adj. 基本的；根本的",e:"Freedom is a fundamental right.",ec:"自由是基本权利。",s:"近义：basic, essential",a:"反义：minor"},
+{w:"generate",p:"/ˈdʒenəreɪt/",m:"v. 产生；引起",e:"Wind can generate electricity.",ec:"风能发电。",s:"近义：produce, create",a:"反义：destroy"},
+{w:"guarantee",p:"/ˌɡærənˈtiː/",m:"v. 保证 n. 担保",e:"We guarantee the quality of our products.",ec:"我们保证产品质量。",s:"近义：promise, assure",a:"—"},
+{w:"identify",p:"/aɪˈdentɪfaɪ/",m:"v. 识别；确认",e:"We must identify the real problem.",ec:"我们必须找出真正的问题。",s:"近义：recognize, spot",a:"反义：overlook"},
+{w:"illustrate",p:"/ˈɪləstreɪt/",m:"v. 说明；举例说明",e:"Let me illustrate with an example.",ec:"让我用一个例子来说明。",s:"近义：demonstrate, explain",a:"—"},
+{w:"implement",p:"/ˈɪmplɪment/",m:"v. 实施；执行",e:"We will implement the new plan.",ec:"我们将实施新计划。",s:"近义：carry out, execute",a:"反义：abandon"},
+{w:"imply",p:"/ɪmˈplaɪ/",m:"v. 暗示；意味着",e:"His words implied a threat.",ec:"他的话暗示着威胁。",s:"近义：suggest, hint",a:"反义：state"},
+{w:"inevitable",p:"/ɪnˈevɪtəbl/",m:"adj. 不可避免的",e:"Change is inevitable.",ec:"变化是不可避免的。",s:"近义：unavoidable, certain",a:"反义：avoidable"},
+{w:"integrate",p:"/ˈɪntɪɡreɪt/",m:"v. 整合；融入",e:"We should integrate theory with practice.",ec:"我们应把理论与实践结合。",s:"近义：combine, merge",a:"反义：separate"},
+{w:"maintain",p:"/meɪnˈteɪn/",m:"v. 维持；保养",e:"We must maintain the balance of nature.",ec:"我们必须维持自然平衡。",s:"近义：keep, preserve",a:"反义：abandon"},
+{w:"neglect",p:"/nɪˈɡlekt/",m:"v. 忽视；疏忽",e:"Don't neglect your health.",ec:"不要忽视你的健康。",s:"近义：ignore, overlook",a:"反义：attend to"},
+{w:"obtain",p:"/əbˈteɪn/",m:"v. 获得；得到",e:"He obtained a master's degree.",ec:"他获得了硕士学位。",s:"近义：acquire, gain",a:"反义：lose"},
+{w:"perceive",p:"/pəˈsiːv/",m:"v. 感知；察觉",e:"I perceived a change in his attitude.",ec:"我察觉到他态度的变化。",s:"近义：notice, sense",a:"反义：overlook"}
+];
+const GROUP_SIZE = 15;
+let currentIndex = 0;
+let currentKnown = {known:0, unknown:0};
+let sessionWords = [];
+let reviewQueue = [];
+let reviewIndex = 0;
+
+function loadData(){
+  try{
+    const r = JSON.parse(localStorage.getItem('study_records')||'[]');
+    const k = JSON.parse(localStorage.getItem('known_words')||'{}');
+    return {records:r, knownMap:k};
+  }catch(e){ return {records:[], knownMap:{}}; }
+}
+function saveData(records, knownMap){
+  try{
+    localStorage.setItem('study_records', JSON.stringify(records));
+    localStorage.setItem('known_words', JSON.stringify(knownMap));
+  }catch(e){}
+}
+
+function switchTab(t){
+  document.getElementById('pageStudy').classList.toggle('hidden', t!=='study');
+  document.getElementById('pageReview').classList.toggle('hidden', t!=='review');
+  document.getElementById('pageRecord').classList.toggle('hidden', t!=='record');
+  document.getElementById('tabStudy').classList.toggle('active', t==='study');
+  document.getElementById('tabReview').classList.toggle('active', t==='review');
+  document.getElementById('tabRecord').classList.toggle('active', t==='record');
+  if(t==='record') renderRecords();
+  if(t==='review') startReview();
+}
+
+function renderWord(){
+  const d = WORDS[currentIndex];
+  document.getElementById('word').textContent = d.w;
+  document.getElementById('phonetic').textContent = d.p;
+  document.getElementById('meaning').textContent = d.m;
+  document.getElementById('exEn').textContent = d.e;
+  document.getElementById('exCn').textContent = d.ec;
+  document.getElementById('syA').textContent = d.s + '　' + d.a;
+  document.getElementById('detail').classList.add('hidden');
+  const group = Math.floor(currentIndex/GROUP_SIZE)+1;
+  const inGroup = currentIndex%GROUP_SIZE+1;
+  document.getElementById('studyPos').textContent = '第 '+(currentIndex+1)+' / '+WORDS.length+' 个';
+  document.getElementById('studyGroup').textContent = '第 '+group+' 组（组内第 '+inGroup+' 个）';
+  document.getElementById('studyBar').style.width = ((currentIndex)/WORDS.length*100)+'%';
+}
+function speakWord(){ speak(WORDS[currentIndex].w); }
+function speakReview(){ speak(reviewQueue[reviewIndex]); }
+function speak(text){
+  if('speechSynthesis' in window){
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang='en-US'; u.rate=0.9;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } else { alert('当前浏览器不支持发音'); }
+}
+function toggleDetail(){ document.getElementById('detail').classList.toggle('hidden'); }
+
+function answer(known){
+  const d = WORDS[currentIndex];
+  sessionWords.push({w:d.w, known:known});
+  if(known){ currentKnown.known++; }
+  else { currentKnown.unknown++; reviewQueue.push(d.w); }
+  if(currentIndex < WORDS.length-1){
+    currentIndex++;
+    renderWord();
+  } else {
+    endSession(true);
+  }
+}
+function endSession(force){
+  if(sessionWords.length===0 && !force){ alert('本次还没有学习任何单词'); return; }
+  const {records, knownMap} = loadData();
+  const now = new Date();
+  const rec = {
+    no: records.length+1,
+    time: now.toLocaleString('zh-CN',{hour12:false}),
+    total: sessionWords.length,
+    known: currentKnown.known,
+    unknown: currentKnown.unknown,
+    words: sessionWords.map(x=>x.w).join(', ')
+  };
+  records.push(rec);
+  sessionWords.forEach(x=>{ knownMap[x.w]=x.known; });
+  saveData(records, knownMap);
+  sessionWords=[]; currentKnown={known:0,unknown:0};
+  alert('✅ 已记录本次学习（第 '+rec.no+' 次）：共 '+rec.total+' 词，认识 '+rec.known+'，不认识 '+rec.unknown+'。\n请到「学习记录」页查看并截图。');
+  switchTab('record');
+}
+
+function startReview(){
+  const {knownMap} = loadData();
+  reviewQueue = Object.keys(knownMap).filter(w=>knownMap[w]===false);
+  if(reviewQueue.length===0){
+    document.getElementById('revWord').textContent='🎉';
+    document.getElementById('revPhonetic').textContent='';
+    document.getElementById('revMeaning').textContent='没有待复习的单词';
+    document.getElementById('revMeaning').style.opacity=1;
+    document.getElementById('revTip').textContent='学习时点「不认识」的词会进入复习。';
+    return;
+  }
+  reviewIndex=0;
+  renderReview();
+}
+function renderReview(){
+  const w = reviewQueue[reviewIndex];
+  const d = WORDS.find(x=>x.w===w);
+  document.getElementById('revWord').textContent=w;
+  document.getElementById('revPhonetic').textContent=d?d.p:'';
+  document.getElementById('revMeaning').textContent=d?d.m:'';
+  document.getElementById('revMeaning').style.opacity=0;
+  document.getElementById('revPos').textContent='复习 '+ (reviewIndex+1)+' / '+reviewQueue.length+' 个';
+}
+function showReview(){
+  document.getElementById('revMeaning').style.opacity=1;
+}
+function reviewAnswer(remember){
+  if(reviewQueue.length===0) return;
+  const {knownMap} = loadData();
+  const w = reviewQueue[reviewIndex];
+  if(remember){ knownMap[w]=true; }
+  saveData(loadData().records, knownMap);
+  reviewQueue.splice(reviewIndex,1);
+  if(reviewQueue.length===0){
+    document.getElementById('revWord').textContent='🎉';
+    document.getElementById('revMeaning').textContent='复习完成！';
+    document.getElementById('revMeaning').style.opacity=1;
+    document.getElementById('revPos').textContent='';
+    return;
+  }
+  if(reviewIndex>=reviewQueue.length) reviewIndex=0;
+  renderReview();
+}
+
+function renderRecords(){
+  const {records} = loadData();
+  const list = document.getElementById('recordList');
+  if(records.length===0){
+    list.innerHTML='<div class="empty">还没有学习记录，先到「学习」页学一组吧。</div>';
+    return;
+  }
+  list.innerHTML = records.slice().reverse().map(r=>`
+    <div class="rec-item">
+      <div class="t">第 ${r.no} 次学习记录</div>
+      <div class="m">时间：${r.time}<br>学习 ${r.total} 个词 · 认识 ${r.known} · 不认识 ${r.unknown}</div>
+      <div class="wl">单词：${r.words}</div>
+    </div>`).join('');
+}
+function copyRecords(){
+  const {records} = loadData();
+  if(records.length===0){ alert('暂无记录可复制'); return; }
+  const txt = records.map(r=>
+    '第 '+r.no+' 次学习记录\n时间：'+r.time+'\n学习 '+r.total+' 个词，认识 '+r.known+' 个，不认识 '+r.unknown+' 个\n单词：'+r.words+'\n'
+  ).join('\n');
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(txt).then(()=>alert('已复制，粘贴到记事本或微信保存即可。'));
+  } else {
+    prompt('复制以下文字（Ctrl+C）：', txt);
+  }
+}
+function clearRecords(){
+  if(!confirm('确定清空所有学习记录吗？')) return;
+  saveData([], loadData().knownMap);
+  renderRecords();
+}
+
+renderWord();
+</script>
+</body>
+</html>
